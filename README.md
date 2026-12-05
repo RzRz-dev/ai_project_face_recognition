@@ -204,6 +204,7 @@ scores far below the measured numbers.
 ## Two models, two embedding spaces
 
 > **Do not mix them.** Embeddings from different checkpoints are incompatible.
+
 | Run | Checkpoint | Config | Enrollments | Threshold |
 |---|---|---|---|---|
 | 900 identities | `runs/best.pt` | `Scripts/config.json` | `Data/enrolled/` | 0.3293 |
