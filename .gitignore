@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------------------
+# Face authentication project — what must never be committed
+# ---------------------------------------------------------------------------
+
+# 1) Dataset: raw VGGFace2, aligned crops, index CSVs, pair lists, enrollments.
+#    ~90 GB, and VGGFace2 is licensed for research use only — never redistribute.
+Data/
+
+# 2) The project brief PDF, in the project root (not ours to redistribute).
+#    Only root-level PDFs are ignored, so paper/build/paper.pdf can still be added.
+/*.pdf
+
+# 3) Model weights: ~130 MB each, above GitHub's 100 MB per-file limit.
+#    Publish them as a GitHub Release asset instead (see README).
+runs*/*.pt
+runs*/*_console.log
+*.log
+
+# Dataset-derived images: do not redistribute VGGFace2 faces.
+runs*/detect_check.jpg
+
+# 4) Virtual environment (~3 GB, machine-specific)
+.venv/
+venv/
+env/
+
+# 5) Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 6) Jupyter
+.ipynb_checkpoints/
+
+# 7) OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# ---------------------------------------------------------------------------
+# Deliberately KEPT — small files that make every number reproducible:
+#   runs*/log.csv                 per-epoch loss / AUC / TAR
+#   runs*/eval_*.json             final metrics for each model
+#   runs*/eval_*_scores.npz       313 KB, needed for the ROC/histogram figures
+#   Scripts/models/*.onnx         the 232 KB YuNet face detector
+#   notebooks/                    pipeline walkthrough, figures, demo
+# ---------------------------------------------------------------------------

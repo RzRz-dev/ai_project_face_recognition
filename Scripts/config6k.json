@@ -1,0 +1,41 @@
+{
+  "paths": {
+    "aligned": "Data/aligned6k",
+    "index": "Data/index6k",
+    "pairs_val": "Data/pairs_val_6k.txt",
+    "pairs_test": "Data/pairs_test_big.txt",
+    "runs": "runs6k",
+    "enrolled": "Data/enrolled6k",
+    "detector": "Scripts/models/face_detection_yunet_2023mar.onnx"
+  },
+  "data": {
+    "size": 112,
+    "mean": 127.5,
+    "std": 128.0
+  },
+  "model": {
+    "arch": "resnet34",
+    "embedding_size": 512,
+    "dropout": 0.4
+  },
+  "train": {
+    "epochs": 20,
+    "batch_size": 128,
+    "grad_accum": 1,
+    "num_workers": 4,
+    "lr": 0.03,
+    "momentum": 0.9,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 2,
+    "arcface_m": 0.5,
+    "arcface_m_warmup": 3,
+    "arcface_s": 64.0,
+    "patience": 5,
+    "seed": 42
+  },
+  "eval": {
+    "far_targets": [0.01, 0.001],
+    "val_pairs": 4000,
+    "threshold": 0.2785
+  }
+}

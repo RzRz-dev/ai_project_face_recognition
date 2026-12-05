@@ -1,0 +1,135 @@
+Face encoder - model summary
+============================
+
+architecture      : resnet34 (ArcFace-style: stride-1 3x3 stem, four stride-2 stages)
+input             : 3 x 112 x 112, normalised (x - 127.5) / 128, RGB
+embedding         : 512 floats, L2-normalised at inference
+head              : BatchNorm2d -> Dropout 0.4 -> Flatten -> Linear -> BatchNorm1d
+encoder params    : 34,131,776 (34.13M)
+classifier params : 3,020,800 (3.02M)  = 5,900 identities x 512
+total at training : 37.15M
+inference params  : 34.13M (the classifier is discarded)
+
+Stage summary
+-------------
+stem   3x3 s1   64x112x112        1,920
+stage1 x3 s2   64x56x56       226,368
+stage2 x4 s2  128x28x28     1,116,800
+stage3 x6 s2  256x14x14     6,823,680
+stage4 x3 s2  512x7x7      13,115,392
+head   BN->Drop->FC  512(-d)         12,847,616
+
+Executed layers (108 modules, call order)
+--------------------------------------------------
+  #  layer                  type         output shape     params
+----------------------------------------------------------------
+  1  stem.0                 Conv2d       1x64x112x112      1,728
+  2  stem.1                 BatchNorm2d  1x64x112x112        128
+  3  stem.2                 PReLU        1x64x112x112         64
+  4  stages.0.0.bn1         BatchNorm2d  1x64x112x112        128
+  5  stages.0.0.conv1       Conv2d       1x64x56x56       36,864
+  6  stages.0.0.prelu       PReLU        1x64x56x56           64
+  7  stages.0.0.conv2       Conv2d       1x64x56x56       36,864
+  8  stages.0.0.bn2         BatchNorm2d  1x64x56x56          128
+  9  stages.0.0.shortcut.0  Conv2d       1x64x56x56        4,096
+ 10  stages.0.0.shortcut.1  BatchNorm2d  1x64x56x56          128
+ 11  stages.0.1.bn1         BatchNorm2d  1x64x56x56          128
+ 12  stages.0.1.conv1       Conv2d       1x64x56x56       36,864
+ 13  stages.0.1.prelu       PReLU        1x64x56x56           64
+ 14  stages.0.1.conv2       Conv2d       1x64x56x56       36,864
+ 15  stages.0.1.bn2         BatchNorm2d  1x64x56x56          128
+ 16  stages.0.1.shortcut    Identity     1x64x56x56            0
+ 17  stages.0.2.bn1         BatchNorm2d  1x64x56x56          128
+ 18  stages.0.2.conv1       Conv2d       1x64x56x56       36,864
+ 19  stages.0.2.prelu       PReLU        1x64x56x56           64
+ 20  stages.0.2.conv2       Conv2d       1x64x56x56       36,864
+ 21  stages.0.2.bn2         BatchNorm2d  1x64x56x56          128
+ 22  stages.0.2.shortcut    Identity     1x64x56x56            0
+ 23  stages.1.0.bn1         BatchNorm2d  1x64x56x56          128
+ 24  stages.1.0.conv1       Conv2d       1x128x28x28      73,728
+ 25  stages.1.0.prelu       PReLU        1x128x28x28         128
+ 26  stages.1.0.conv2       Conv2d       1x128x28x28     147,456
+ 27  stages.1.0.bn2         BatchNorm2d  1x128x28x28         256
+ 28  stages.1.0.shortcut.0  Conv2d       1x128x28x28       8,192
+ 29  stages.1.0.shortcut.1  BatchNorm2d  1x128x28x28         256
+ 30  stages.1.1.bn1         BatchNorm2d  1x128x28x28         256
+ 31  stages.1.1.conv1       Conv2d       1x128x28x28     147,456
+ 32  stages.1.1.prelu       PReLU        1x128x28x28         128
+ 33  stages.1.1.conv2       Conv2d       1x128x28x28     147,456
+ 34  stages.1.1.bn2         BatchNorm2d  1x128x28x28         256
+ 35  stages.1.1.shortcut    Identity     1x128x28x28           0
+ 36  stages.1.2.bn1         BatchNorm2d  1x128x28x28         256
+ 37  stages.1.2.conv1       Conv2d       1x128x28x28     147,456
+ 38  stages.1.2.prelu       PReLU        1x128x28x28         128
+ 39  stages.1.2.conv2       Conv2d       1x128x28x28     147,456
+ 40  stages.1.2.bn2         BatchNorm2d  1x128x28x28         256
+ 41  stages.1.2.shortcut    Identity     1x128x28x28           0
+ 42  stages.1.3.bn1         BatchNorm2d  1x128x28x28         256
+ 43  stages.1.3.conv1       Conv2d       1x128x28x28     147,456
+ 44  stages.1.3.prelu       PReLU        1x128x28x28         128
+ 45  stages.1.3.conv2       Conv2d       1x128x28x28     147,456
+ 46  stages.1.3.bn2         BatchNorm2d  1x128x28x28         256
+ 47  stages.1.3.shortcut    Identity     1x128x28x28           0
+ 48  stages.2.0.bn1         BatchNorm2d  1x128x28x28         256
+ 49  stages.2.0.conv1       Conv2d       1x256x14x14     294,912
+ 50  stages.2.0.prelu       PReLU        1x256x14x14         256
+ 51  stages.2.0.conv2       Conv2d       1x256x14x14     589,824
+ 52  stages.2.0.bn2         BatchNorm2d  1x256x14x14         512
+ 53  stages.2.0.shortcut.0  Conv2d       1x256x14x14      32,768
+ 54  stages.2.0.shortcut.1  BatchNorm2d  1x256x14x14         512
+ 55  stages.2.1.bn1         BatchNorm2d  1x256x14x14         512
+ 56  stages.2.1.conv1       Conv2d       1x256x14x14     589,824
+ 57  stages.2.1.prelu       PReLU        1x256x14x14         256
+ 58  stages.2.1.conv2       Conv2d       1x256x14x14     589,824
+ 59  stages.2.1.bn2         BatchNorm2d  1x256x14x14         512
+ 60  stages.2.1.shortcut    Identity     1x256x14x14           0
+ 61  stages.2.2.bn1         BatchNorm2d  1x256x14x14         512
+ 62  stages.2.2.conv1       Conv2d       1x256x14x14     589,824
+ 63  stages.2.2.prelu       PReLU        1x256x14x14         256
+ 64  stages.2.2.conv2       Conv2d       1x256x14x14     589,824
+ 65  stages.2.2.bn2         BatchNorm2d  1x256x14x14         512
+ 66  stages.2.2.shortcut    Identity     1x256x14x14           0
+ 67  stages.2.3.bn1         BatchNorm2d  1x256x14x14         512
+ 68  stages.2.3.conv1       Conv2d       1x256x14x14     589,824
+ 69  stages.2.3.prelu       PReLU        1x256x14x14         256
+ 70  stages.2.3.conv2       Conv2d       1x256x14x14     589,824
+ 71  stages.2.3.bn2         BatchNorm2d  1x256x14x14         512
+ 72  stages.2.3.shortcut    Identity     1x256x14x14           0
+ 73  stages.2.4.bn1         BatchNorm2d  1x256x14x14         512
+ 74  stages.2.4.conv1       Conv2d       1x256x14x14     589,824
+ 75  stages.2.4.prelu       PReLU        1x256x14x14         256
+ 76  stages.2.4.conv2       Conv2d       1x256x14x14     589,824
+ 77  stages.2.4.bn2         BatchNorm2d  1x256x14x14         512
+ 78  stages.2.4.shortcut    Identity     1x256x14x14           0
+ 79  stages.2.5.bn1         BatchNorm2d  1x256x14x14         512
+ 80  stages.2.5.conv1       Conv2d       1x256x14x14     589,824
+ 81  stages.2.5.prelu       PReLU        1x256x14x14         256
+ 82  stages.2.5.conv2       Conv2d       1x256x14x14     589,824
+ 83  stages.2.5.bn2         BatchNorm2d  1x256x14x14         512
+ 84  stages.2.5.shortcut    Identity     1x256x14x14           0
+ 85  stages.3.0.bn1         BatchNorm2d  1x256x14x14         512
+ 86  stages.3.0.conv1       Conv2d       1x512x7x7     1,179,648
+ 87  stages.3.0.prelu       PReLU        1x512x7x7           512
+ 88  stages.3.0.conv2       Conv2d       1x512x7x7     2,359,296
+ 89  stages.3.0.bn2         BatchNorm2d  1x512x7x7         1,024
+ 90  stages.3.0.shortcut.0  Conv2d       1x512x7x7       131,072
+ 91  stages.3.0.shortcut.1  BatchNorm2d  1x512x7x7         1,024
+ 92  stages.3.1.bn1         BatchNorm2d  1x512x7x7         1,024
+ 93  stages.3.1.conv1       Conv2d       1x512x7x7     2,359,296
+ 94  stages.3.1.prelu       PReLU        1x512x7x7           512
+ 95  stages.3.1.conv2       Conv2d       1x512x7x7     2,359,296
+ 96  stages.3.1.bn2         BatchNorm2d  1x512x7x7         1,024
+ 97  stages.3.1.shortcut    Identity     1x512x7x7             0
+ 98  stages.3.2.bn1         BatchNorm2d  1x512x7x7         1,024
+ 99  stages.3.2.conv1       Conv2d       1x512x7x7     2,359,296
+100  stages.3.2.prelu       PReLU        1x512x7x7           512
+101  stages.3.2.conv2       Conv2d       1x512x7x7     2,359,296
+102  stages.3.2.bn2         BatchNorm2d  1x512x7x7         1,024
+103  stages.3.2.shortcut    Identity     1x512x7x7             0
+104  head.0                 BatchNorm2d  1x512x7x7         1,024
+105  head.1                 Dropout      1x512x7x7             0
+106  head.2                 Flatten      1x25088               0
+107  head.3                 Linear       1x512         12,845,568
+108  head.4                 BatchNorm1d  1x512             1,024
+----------------------------------------------------------------
+     TOTAL (encoder)                                   34,131,776

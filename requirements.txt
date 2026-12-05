@@ -1,0 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch
+torchvision
+opencv-python-headless
+numpy
+tqdm
+matplotlib
+
+# optional: notebooks (analysis / figures / demo)
+# jupyterlab
+# ipykernel
