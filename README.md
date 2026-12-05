@@ -3,19 +3,42 @@
 Implements the three steps from the project guide on **VGGFace2**, tuned for a
 16 GB RAM / RTX 3060 12 GB machine.
 
+## Results
+
+Two complete runs, identical test protocol: **40,000 pairs from the 500 held-out test
+identities** (20k same-person, 20k different-person). The test identities were never seen
+during training.
+
+| Training identities | Images | AUC | TAR @ FAR 1% | FRR @ FAR 1% | TAR @ FAR 0.1% | Rank-1 (1:N) |
+|---|---|---|---|---|---|---|
+| 900 | 45,000 | 0.9462 | 63.65% | 36.35% | 40.65% | 95.5% |
+| **5,900** | **295,000** | **0.9718** | **83.11%** | **16.89%** | **72.10%** | **98.5%** |
+
+- Operating thresholds: `0.3293` (900 ids) and `0.2785` (5,900 ids), both chosen for FAR 1%.
+- Scaling identities 6.5× raises TAR by 19.5 points and halves FRR.
+- The gender gap in TAR narrows from 6.8 to 3.8 points; the FAR disparity persists
+  (female 2.02% vs male 1.25% at one global threshold).
+- Checkpoints are **not** in this repository (~130 MB each). Enroll/verify needs one;
+  open an issue or build it with `Scripts/train.py`.
+
 ```
 Scripts/
-  face_align.py            alignment module (5-point similarity transform, 112x112)
-  preprocess_vggface2.py   Step 1: raw VGGFace2 -> aligned crops (resumable, parallel)
-  make_pairs.py            Step 1: positive/negative pairs files
-  index_dataset.py         scan aligned crops -> index CSV (label,path)
-  model.py                 ResNet-18/34/50 for 112x112, ArcFace-style stem
-  arcface.py               ArcFace loss (m=0.5, s=64), angle math in fp32
-  dataset.py               lazy JPEG decode, hflip only
-  train.py                 Step 2: AMP + SGD + warmup/cosine, OOM auto-halving
-  eval_pairs.py            ROC / FAR / FRR / TAR, threshold selection
-  auth.py                  Step 3: detect (YuNet) -> align -> enroll / verify / identify
-  config.json              paths and hyper-parameters
+  face_align.py             alignment module (5-point similarity transform, 112x112)
+  preprocess_vggface2.py    Step 1: raw VGGFace2 -> aligned crops (resumable, parallel)
+  make_pairs.py             Step 1: positive/negative pairs files
+  index_dataset.py          scan aligned crops -> index CSV (label,path)
+  model.py                  ResNet-18/34/50 for 112x112, ArcFace-style stem
+  arcface.py                ArcFace loss (m=0.5, s=64), angle math in fp32
+  dataset.py                lazy JPEG decode, hflip only
+  train.py                  Step 2: AMP + SGD + warmup/cosine, margin warm-up, guards
+  eval_pairs.py             ROC / FAR / FRR / TAR, threshold selection
+  auth.py                   Step 3: detect (YuNet) -> align -> enroll / verify / identify
+  eval_demographics.py      gender breakdown with Wilson confidence intervals
+  eval_identification.py    closed-set 1:N rank-1 / rank-5
+  make_figures.py           architecture figure + per-layer model table
+  config.json               900-identity run (paths, hyper-parameters, threshold)
+  config6k.json             5,900-identity run (separate embedding space)
+  README.md                 every script and every function explained
 ```
 
 ## Moment 0 — environment (already done)
@@ -78,9 +101,18 @@ Check `Data\aligned\_check\grid_train_guides.jpg`: eyes should sit on the yellow
 
 Outputs in `runs/`: `last.pt`, `best.pt`, `log.csv`.
 
-Safety behaviour:
-- AMP on, loss in fp32; SGD 0.9, wd 5e-4, lr 0.1, warmup 3 epochs then cosine.
+Safety and training behaviour:
+
+- AMP on, loss in fp32; SGD 0.9, wd 5e-4, batch 128.
+- Learning rate: **0.04** for 900 identities, **0.03** for 5,900 (halved because the class
+  count, and therefore the steps per epoch, grows 6.5×).
+- **Margin warm-up**: the ArcFace margin ramps 0.17 → 0.33 → 0.5 over three epochs.
+  Without it, the 5,900-identity run collapsed (all embeddings identical, AUC at chance).
+- **Collapse guard**: after every epoch the mean off-diagonal cosine of a fixed batch is
+  printed; the run aborts if it exceeds 0.99 or if validation AUC is still at chance.
 - On `CUDA out of memory` the batch size halves and the epoch restarts (down to 8).
+- Checkpoints are selected on **validation AUC**, never on training loss; early stop after
+  5 epochs without improvement.
 - `--batch-size`, `--num-workers`, `--limit` override the config for a quick test.
 
 ## Step 3 — evaluation and demo
