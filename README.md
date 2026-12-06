@@ -41,6 +41,45 @@ seen during training.
    encoder produces a 512-d embedding, and cosine similarity against the enrolled vector
    decides ACCEPT/REJECT.
 
+## Model size and hyperparameters
+
+| Component | Parameters | Notes |
+|---|---|---|
+| Encoder (released) | **34,131,776** (34.13M) | all trainable; 130.2 MiB in fp32 |
+| ArcFace head | 4,367,872 (4.37M) | 8,531 × 512, training only |
+| **Total at training** | **38,499,648** (38.50M) | |
+| BatchNorm buffers | 18,343 | running mean/var, stored but not parameters |
+
+| Block | Parameters | Share |
+|---|---|---|
+| stem (3×3, s1, 64) | 1,920 | <0.1% |
+| stage 1 (×3, 64) | 226,368 | 0.7% |
+| stage 2 (×4, 128) | 1,116,800 | 3.3% |
+| stage 3 (×6, 256) | 6,823,680 | 20% |
+| stage 4 (×3, 512) | 13,115,392 | 38% |
+| embedding head (BN → FC 25,088→512 → BN) | 12,847,616 | 38% |
+
+The single `Linear(25088, 512)` is 12.8M parameters — 38% of the encoder, larger than
+all of stage 3. The full 108-layer breakdown is in
+[`docs/model_summary.txt`](docs/model_summary.txt).
+
+**Hyperparameters** (15 in `Scripts/config8k.json`, plus 3 inference settings):
+
+| Group | Values |
+|---|---|
+| Model | `resnet34`, embedding 512, dropout 0.4 |
+| Training | 18 epochs · batch 128 · grad accumulation 1 · 4 workers · SGD lr 0.03, momentum 0.9, weight decay 5e-4 · 2-epoch warm-up then cosine · AMP · ArcFace m=0.5, s=64, margin warm-up over 3 epochs · early stop patience 5 on validation AUC · seed 42 |
+| Preprocessing (fixed by the alignment contract) | 112×112, mean 127.5, std 128, horizontal flip only |
+| Inference | L2-normalised cosine, threshold 0.2517 (FAR 1%) |
+
+Outside the config, set on the preprocessing command line: `--subset-ids 8631`,
+`--max-per-id 50`, `--val-ids 100`, plus the 5-point reference template in `face_align.py`.
+
+Three hyperparameters decided this result: **lr** (0.1 collapsed the model into identical
+embeddings; 0.03 did not), **margin warm-up** (made 8,531 classes trainable), and
+**selecting checkpoints on validation AUC** (loss fell to 1.8 while accuracy stopped
+improving, so selecting on loss would have shipped a worse model).
+
 ## Repository layout
 
 ```

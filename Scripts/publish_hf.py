@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "hf_model"
 REPO = "RzRz-Dev/vggface2-arcface-resnet34"
 TITLE = "VGGFace2 ArcFace — ResNet-34 face verification encoder"
+NUM_CLASSES = 8531  # identities in the training run that produced this checkpoint
 
 
 def read_json(path):
@@ -31,15 +32,30 @@ def tar_at(metrics, target):
 
 
 def build_bundle():
+    import torch
+    from model import build_model
+
     OUT.mkdir(exist_ok=True)
 
-    ck = __import__("torch").load(ROOT / "runs8k" / "best.pt", map_location="cpu",
-                                  weights_only=False)
+    ck = torch.load(ROOT / "runs8k" / "best.pt", map_location="cpu", weights_only=False)
     encoder = {k: ck[k] for k in ("model", "arch", "embedding_size", "dropout",
                                   "size", "epoch", "metric")}
-    __import__("torch").save(encoder, OUT / "encoder.pt")
+    torch.save(encoder, OUT / "encoder.pt")
+
+    model = build_model(ck["arch"], ck["embedding_size"], ck["dropout"], ck["size"])
+    n_enc = sum(p.numel() for p in model.parameters())
+    n_buf = sum(b.numel() for b in model.buffers())
+    n_head = NUM_CLASSES * ck["embedding_size"]
+
+    def group(prefix):
+        return sum(p.numel() for n, p in model.named_parameters()
+                   if n == prefix or n.startswith(prefix + "."))
+
+    blocks = {"stem": group("stem"), "s1": group("stages.0"), "s2": group("stages.1"),
+              "s3": group("stages.2"), "s4": group("stages.3"), "head": group("head")}
+
     print(f"encoder.pt           {encoder['arch']}  epoch {encoder['epoch'] + 1}  "
-          f"{sum(p.numel() for p in ck['model'].values())/1e6:.2f}M params")
+          f"{n_enc/1e6:.2f}M params  (+{n_head/1e6:.2f}M head, {n_buf} buffers)")
 
     shutil.copy2(ROOT / "Scripts" / "model.py", OUT / "model.py")
     shutil.copy2(ROOT / "Scripts" / "config8k.json", OUT / "config8k.json")
@@ -111,6 +127,25 @@ Gender breakdown at the same global threshold: male TAR {male['tar']:.1%} / FAR
 {male['far']:.2%}, female TAR {female['tar']:.1%} / FAR {female['far']:.2%}.
 
 ![architecture](architecture.png)
+
+## Model size and hyperparameters
+
+| Component | Parameters |
+|---|---|
+| Encoder (released) | **{n_enc:,}** ({n_enc/1e6:.2f}M) |
+| ArcFace head (training only) | {n_head:,} ({n_head/1e6:.2f}M) = {NUM_CLASSES:,} × {ck['embedding_size']} |
+| **Total at training** | **{n_enc + n_head:,}** ({(n_enc + n_head)/1e6:.2f}M) |
+| BatchNorm buffers | {n_buf:,} (running statistics, not parameters) |
+
+Per block: stem {blocks['stem']:,} · stage 1 {blocks['s1']:,} · stage 2 {blocks['s2']:,} ·
+stage 3 {blocks['s3']:,} · stage 4 {blocks['s4']:,} · embedding head {blocks['head']:,}.
+
+| Group | Values |
+|---|---|
+| Model | `{ck['arch']}`, embedding {ck['embedding_size']}, dropout {ck['dropout']} |
+| Training | {cfg['train']['epochs']} epochs · batch {cfg['train']['batch_size']} · SGD lr {cfg['train']['lr']}, momentum {cfg['train']['momentum']}, weight decay {cfg['train']['weight_decay']} · {cfg['train']['warmup_epochs']}-epoch warm-up then cosine · AMP · ArcFace m={cfg['train']['arcface_m']}, s={cfg['train']['arcface_s']} with margin warm-up over {cfg['train']['arcface_m_warmup']} epochs · early stop patience {cfg['train']['patience']} on validation AUC · seed {cfg['train']['seed']} |
+| Preprocessing | {cfg['data']['size']}×{cfg['data']['size']}, (x − {cfg['data']['mean']}) / {cfg['data']['std']}, horizontal flip only |
+| Inference | L2-normalised cosine, threshold {cfg['eval']['threshold']} (FAR 1%) |
 
 ## Files
 
