@@ -33,6 +33,7 @@ raw VGGFace2 ──► face_align ──► aligned 112x112 ──► index csv 
 | `eval_demographics.py` | CLI | 3 | gender breakdown of the pair metrics |
 | `eval_identification.py` | CLI | 3 | closed-set 1:N rank-1/rank-5 |
 | `make_figures.py` | CLI | — | generates the architecture figure and the per-layer model table |
+| `publish_hf.py` | CLI | — | builds the Hugging Face bundle (encoder-only) and uploads it |
 | `config.json` | data | — | 900-identity run: paths, hyper-parameters, threshold |
 | `config6k.json` | data | - | 5,900-identity run (separate models are incompatible) |
 | `config8k.json` | data | - | 8,531-identity run (separate models are incompatible) |
@@ -219,6 +220,23 @@ Not part of training or evaluation; it only documents the model.
 ```
 
 Outputs: `paper/figures/architecture.png` (300 dpi) and `docs/model_summary.txt`.
+
+### `publish_hf.py` — CLI (release helper)
+
+| Function | Purpose |
+|---|---|
+| `build_bundle()` | Strips the ArcFace head from `runs8k/best.pt` (the classifier is training scaffolding), copies `model.py`, `config8k.json`, the figure and the layer table, and **generates the model card from the measured JSONs** so the Hub numbers cannot drift |
+| `upload()` | Resolves the account from the token, creates the model repo and uploads `hf_model/` |
+| `main()` | `--build-only` inspects the bundle without publishing; the default builds and uploads |
+
+```powershell
+.venv\Scripts\python Scripts\publish_hf.py --build-only
+.venv\Scripts\hf.exe auth login          # once, stores the token outside the repo
+.venv\Scripts\python Scripts\publish_hf.py
+```
+
+Outputs: `hf_model/` (git-ignored) and the public model at
+<https://huggingface.co/RzRz-Dev/vggface2-arcface-resnet34>.
 
 ## How the modules depend on each other
 

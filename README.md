@@ -25,8 +25,10 @@ seen during training.
   cannot fix it.
 - Rank-1 identification saturates at 98.5% (197/200) from 5,900 identities onward, so the
   pair metrics are the more sensitive measure at this scale.
-- Checkpoints are **not** committed (147 MB each, above GitHub's per-file limit). Any
-  number above can be regenerated with the commands below.
+- Checkpoints are **not** committed (147 MB each). The released 8,531-identity encoder
+  lives on the Hugging Face Hub:
+  [RzRz-Dev/vggface2-arcface-resnet34](https://huggingface.co/RzRz-Dev/vggface2-arcface-resnet34).
+  Any number above can also be regenerated with the commands below.
 
 ## What the pipeline does
 
@@ -66,6 +68,23 @@ paper/figures/              architecture figure (300 dpi)
 runs/, runs6k/              metrics per run (log.csv, eval_*.json) - no weights
 ```
 
+## Released model
+
+The 8,531-identity encoder is published on the Hugging Face Hub, so the demo can run
+without training anything:
+
+```powershell
+uv pip install --python .venv\Scripts\python.exe huggingface_hub
+.venv\Scripts\hf.exe download RzRz-Dev/vggface2-arcface-resnet34 encoder.pt --local-dir runs8k
+
+.venv\Scripts\python Scripts\auth.py --config Scripts\config8k.json `
+  --ckpt runs8k\encoder.pt verify --name alice --photo "photos\alice\test.jpg"
+```
+
+`encoder.pt` is the encoder only (the ArcFace head is dropped) and loads with the same
+`load_model_from_ckpt()` used everywhere else. Model card, usage snippet and limitations:
+<https://huggingface.co/RzRz-Dev/vggface2-arcface-resnet34>
+
 ## Requirements
 
 | | |
@@ -95,7 +114,7 @@ Data/VGG-Face2/
 ```powershell
 uv venv .venv --python 3.12
 uv pip install --python .venv\Scripts\python.exe torch torchvision --index-url https://download.pytorch.org/whl/cu128
-uv pip install --python .venv\Scripts\python.exe opencv-python-headless numpy tqdm matplotlib
+uv pip install --python .venv\Scripts\python.exe opencv-python-headless numpy tqdm matplotlib huggingface_hub
 ```
 
 ### 2. Step 1 — preprocess
