@@ -34,7 +34,8 @@ raw VGGFace2 ──► face_align ──► aligned 112x112 ──► index csv 
 | `eval_identification.py` | CLI | 3 | closed-set 1:N rank-1/rank-5 |
 | `make_figures.py` | CLI | — | generates the architecture figure and the per-layer model table |
 | `config.json` | data | — | 900-identity run: paths, hyper-parameters, threshold |
-| `config6k.json` | data | — | 5,900-identity run (separate models are incompatible) |
+| `config6k.json` | data | - | 5,900-identity run (separate models are incompatible) |
+| `config8k.json` | data | - | 8,531-identity run (separate models are incompatible) |
 | `models/face_detection_yunet_2023mar.onnx` | data | 3 | YuNet face detector (232 KB), used only by `auth.py` |
 
 ---

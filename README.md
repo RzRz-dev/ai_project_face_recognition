@@ -8,20 +8,24 @@ uses ~3 GiB of VRAM, so the same code also runs inference on a laptop CPU.
 
 ## Results
 
-Both models were evaluated on the identical protocol: **40,000 pairs from the 500 held-out
+Three runs were evaluated on the identical protocol: **40,000 pairs from the 500 held-out
 test identities** (20,000 same-person, 20,000 different-person). Those identities were never
 seen during training.
 
 | Trained on | Images | AUC | TAR @ FAR 1% | FRR @ FAR 1% | TAR @ FAR 0.1% | Rank-1 (1:N) | Threshold |
 |---|---|---|---|---|---|---|---|
 | 900 identities | 45,000 | 0.9462 | 63.65% | 36.35% | 40.65% | 95.5% | 0.3293 |
-| **5,900 identities** | **295,000** | **0.9718** | **83.11%** | **16.89%** | **72.10%** | **98.5%** | 0.2785 |
+| 5,900 identities | 295,000 | 0.9718 | 83.11% | 16.89% | 72.10% | 98.5% | 0.2785 |
+| **8,531 identities** | **426,550** | **0.9758** | **86.40%** | **13.60%** | **77.15%** | **98.5%** | 0.2517 |
 
-- Scaling identities 6.5× raises TAR by 19.5 points and roughly halves FRR.
-- The gender gap in TAR narrows from 6.8 to 3.8 points at the same time; the FAR disparity
-  persists (female 2.02% vs male 1.25%) because there is a single global threshold.
-- Rank-5 for the 5,900-identity model: 99.5%.
-- Checkpoints are **not** committed (~130 MB each, above GitHub's per-file limit). Any
+- More identities help, with clear diminishing returns: 900 → 5,900 gives **+19.5** TAR
+  points, 5,900 → 8,531 gives **+3.3**. Overall FRR drops from 36.4% to 13.6%.
+- The gender gap in TAR narrows monotonically: 6.8 → 3.8 → 3.4 points. The FAR disparity
+  does not move (female 2.02% vs male 1.20% in the final model) — a single global threshold
+  cannot fix it.
+- Rank-1 identification saturates at 98.5% (197/200) from 5,900 identities onward, so the
+  pair metrics are the more sensitive measure at this scale.
+- Checkpoints are **not** committed (147 MB each, above GitHub's per-file limit). Any
   number above can be regenerated with the commands below.
 
 ## What the pipeline does
@@ -54,6 +58,7 @@ Scripts/
   make_figures.py           architecture figure + per-layer model table
   config.json               900-identity run (paths, hyper-parameters, threshold)
   config6k.json             5,900-identity run (separate embedding space)
+  config8k.json             8,531-identity run (separate embedding space)
   README.md                 every script and every function explained
 docs/                       pipeline diagrams (Mermaid), model summary
 notebooks/                  walkthrough, results/figures, demo
@@ -111,11 +116,13 @@ tar -xzf Data\VGG-Face2\data\vggface2_test.tar.gz  -C Data\VGG-Face2\raw
   --out Data\aligned --draw-check 40
 ```
 
-Then align the training subset. The headline model used 6,000 identities (100 held out for
-validation); use `--subset-ids 1000` and `--out Data\aligned` for the smaller baseline.
+Then align the training subset. To use **every** identity, drop `--subset-ids` and write to
+`Data\aligned8k` (~11 min, 2.4 GB); for the 1,000-identity baseline use `--subset-ids 1000
+--out Data\aligned`.
 
 ```powershell
 # 5,900 train + 100 validation identities, 50 images each (~7 min)
+# (drop --subset-ids and use --out Data\aligned8k for all 8,531, ~11 min)
 .venv\Scripts\python Scripts\preprocess_vggface2.py --root Data\VGG-Face2\raw\train `
   --landmarks Data\VGG-Face2\meta\bb_landmark\loose_landmark_train.csv `
   --bbox Data\VGG-Face2\meta\bb_landmark\loose_bb_train.csv `
@@ -152,7 +159,8 @@ reference line in every tile.
 ```
 
 Outputs in `runs6k/`: `last.pt` (every epoch), `best.pt` (best validation AUC), `log.csv`.
-For the 900-identity baseline omit `--config` (it defaults to `config.json`).
+For the 900-identity baseline omit `--config` (it defaults to `config.json`). For the
+8,531-identity model use `--config Scripts\config8k.json` (18 epochs, 14.3 min/epoch).
 
 Behaviour worth knowing:
 
@@ -170,17 +178,17 @@ Behaviour worth knowing:
 
 ```powershell
 # 40k test pairs: AUC, FAR/FRR/TAR at 1% and 0.1%, writes the threshold to the config
-.venv\Scripts\python Scripts\eval_pairs.py --config Scripts\config6k.json `
-  --ckpt runs6k\best.pt --pairs Data\pairs_test_big.txt `
+.venv\Scripts\python Scripts\eval_pairs.py --config Scripts\config8k.json `
+  --ckpt runs8k\best.pt --pairs Data\pairs_test_big.txt `
   --far 0.01 0.001 --save-scores --write-threshold
 
 # gender breakdown at the chosen threshold
-.venv\Scripts\python Scripts\eval_demographics.py --config Scripts\config6k.json `
-  --ckpt runs6k\best.pt --pairs Data\pairs_test_big.txt
+.venv\Scripts\python Scripts\eval_demographics.py --config Scripts\config8k.json `
+  --ckpt runs8k\best.pt --pairs Data\pairs_test_big.txt
 
 # closed-set 1:N over 200 identities (gallery: 4 photos each)
-.venv\Scripts\python Scripts\eval_identification.py --config Scripts\config6k.json `
-  --ckpt runs6k\best.pt --aligned Data\aligned --ids 200 --enroll 4
+.venv\Scripts\python Scripts\eval_identification.py --config Scripts\config8k.json `
+  --ckpt runs8k\best.pt --aligned Data\aligned --ids 200 --enroll 4
 ```
 
 ### 5. Step 3 — enroll, verify, identify
@@ -189,11 +197,11 @@ Behaviour worth knowing:
 # the detector (232 KB) is only needed for this step
 Invoke-WebRequest -Uri https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx -OutFile Scripts\models\face_detection_yunet_2023mar.onnx
 
-.venv\Scripts\python Scripts\auth.py --config Scripts\config6k.json --ckpt runs6k\best.pt `
+.venv\Scripts\python Scripts\auth.py --config Scripts\config8k.json --ckpt runs8k\best.pt `
   --detect-check enroll --name alice --photos "photos\alice\*.jpg"
 
-.venv\Scripts\python Scripts\auth.py --config Scripts\config6k.json --ckpt runs6k\best.pt verify --name alice --photo "photos\alice\test.jpg"
-.venv\Scripts\python Scripts\auth.py --config Scripts\config6k.json --ckpt runs6k\best.pt identify --photo "photos\alice\test.jpg"
+.venv\Scripts\python Scripts\auth.py --config Scripts\config8k.json --ckpt runs8k\best.pt verify --name alice --photo "photos\alice\test.jpg"
+.venv\Scripts\python Scripts\auth.py --config Scripts\config8k.json --ckpt runs8k\best.pt identify --photo "photos\alice\test.jpg"
 ```
 
 `--detect-check` (a global flag, before the subcommand) saves an image with the detected
@@ -201,7 +209,7 @@ landmarks so you can verify the crop. Enroll with photos taken by the **same cam
 lighting** you will verify with — a domain change is the most common reason a live demo
 scores far below the measured numbers.
 
-## Two models, two embedding spaces
+## Three models, three embedding spaces
 
 > **Do not mix them.** Embeddings from different checkpoints are incompatible.
 
@@ -209,6 +217,7 @@ scores far below the measured numbers.
 |---|---|---|---|---|
 | 900 identities | `runs/best.pt` | `Scripts/config.json` | `Data/enrolled/` | 0.3293 |
 | 5,900 identities | `runs6k/best.pt` | `Scripts/config6k.json` | `Data/enrolled6k/` | 0.2785 |
+| **8,531 identities** | `runs8k/best.pt` | `Scripts/config8k.json` | `Data/enrolled8k/` | 0.2517 |
 
 Embeddings from different checkpoints are **incompatible**. Always pass the matching
 `--config` and `--ckpt`, and never enroll with one model and verify with the other.
@@ -268,8 +277,9 @@ Regenerate the figure and the layer table:
 - **Demographics: gender only.** VGGFace2 labels nothing else, so age, pose and skin tone are
   unmeasured. The measured male/female gap (TAR 84.7% vs 80.8%, FAR 1.25% vs 2.02%) shows the
   system is not uniform.
-- **Scale.** 5,900 of 8,631 available identities, 50 images each. Training loss reached ~3.7
-  while validation AUC plateaued, so the model is data-limited rather than capacity-limited.
+- **Scale.** All 8,631 identities were used, but only 50 images each (426,550 of the 3.14M
+  available). Training loss still reached ~3.9 while validation AUC plateaued at the end of
+  the schedule, so more images per identity — not more identities — is the next lever.
 - **One global threshold** for all users and conditions.
 - **Dataset noise.** VGGFace2 contains label noise, which slightly inflates the error rates.
 - Not a production biometric system.
@@ -284,6 +294,7 @@ Measured on the RTX 3060 / 16 GB setup:
 | Align 6,000 ids (300k images) | ~7.2 min | same rate |
 | Train 900 ids | ~30 min | 18 epochs, 1.4 min/epoch, best at 13 |
 | Train 5,900 ids | ~2.9 h | 18 epochs, 9.5 min/epoch, best at 13 |
+| Train 8,531 ids | ~4.3 h | 18 epochs, 14.3 min/epoch, best at 17 |
 | Evaluate 40k pairs | ~2 min | includes embedding ~60k images |
 
 | Symptom | Change |

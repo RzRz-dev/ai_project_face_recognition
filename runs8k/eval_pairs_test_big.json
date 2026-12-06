@@ -1,0 +1,29 @@
+{
+  "positives": 20000,
+  "negatives": 20000,
+  "auc": 0.97582222,
+  "best_accuracy": 0.9364,
+  "best_threshold": 0.19254297279566526,
+  "targets": [
+    {
+      "far_target": 0.01,
+      "threshold": 0.2516647002696991,
+      "far": 0.009950000000000014,
+      "tar": 0.86405,
+      "frr": 0.13595000000000002
+    },
+    {
+      "far_target": 0.001,
+      "threshold": 0.34597253270447254,
+      "far": 0.0009500000000000064,
+      "tar": 0.77155,
+      "frr": 0.22845000000000004
+    }
+  ],
+  "mean_pos": 0.47841851344838504,
+  "mean_neg": 0.0010059333750745282,
+  "seconds": 519.8,
+  "checkpoint": "runs8k\\best.pt",
+  "pairs": "Data\\pairs_test_big.txt",
+  "epoch": 16
+}

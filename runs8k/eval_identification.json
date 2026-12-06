@@ -1,0 +1,11 @@
+{
+  "identities": 200,
+  "enroll": 4,
+  "threshold": 0.2517,
+  "rank1": 0.985,
+  "rank5": 0.985,
+  "mean_top1_similarity": 0.791563093662262,
+  "accepted_rate": 0.995,
+  "rank1_and_accepted": 0.98,
+  "checkpoint": "D:\\IAProject\\runs8k\\best.pt"
+}
