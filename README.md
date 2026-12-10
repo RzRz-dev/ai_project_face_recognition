@@ -6,6 +6,12 @@ three steps of the project guide: align → encode/train → authenticate.
 Everything runs on commodity hardware: one **RTX 3060 (12 GB)** and **16 GB RAM**. Training
 uses ~3 GiB of VRAM, so the same code also runs inference on a laptop CPU.
 
+## Team — Equipo Rocket
+
+- Sofia Ropero Rodriguez
+- Brandon Losada Socha
+- Fabian Rozo Rodriguez
+
 ## Results
 
 Three runs were evaluated on the identical protocol: **40,000 pairs from the 500 held-out

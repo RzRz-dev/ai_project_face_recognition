@@ -106,6 +106,12 @@ unit vector; equal people land close together, different people far apart.
 
 Trained on a single RTX 3060 (12 GB) in ~4.3 h; peak VRAM 3.0 GiB at batch 128.
 
+## Team — Equipo Rocket
+
+- Sofia Ropero Rodriguez
+- Brandon Losada Socha
+- Fabian Rozo Rodriguez
+
 ## Results
 
 Evaluation protocol: **40,000 pairs from the 500 held-out VGGFace2 test identities**
